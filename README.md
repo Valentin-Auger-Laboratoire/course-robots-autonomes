@@ -1,102 +1,71 @@
-# Course de robots autonomes : obstacles, localisation et stratégies
+# Autonomous robot race: obstacles, localisation and strategies
 
-🇫🇷 [Français](#français) · 🇬🇧 [English](#english)
+**Try the demo:** https://valentin-auger-laboratoire.github.io/portfolio/demos/course-robots/
 
-**Essayer la démo :** https://valentin-auger-laboratoire.github.io/portfolio/demos/course-robots/
+![Preview](apercu.jpg)
 
-![Aperçu](apercu.jpg)
+## Where it comes from
+In a lab session (December 2024), small autonomous robots raced each other. The track was lined with **red** barriers on the outside and **black** ones in the middle. The rule:
+- on contact with a barrier, the robot backs up;
+- then it sets off again on the right side, depending on the colour it touched.
 
----
+A ceiling camera made it possible to follow the race on the computer. I had the orange robot, and I won.
 
-## Français
+![The real race: red and black barriers, my orange robot at the top](img/course-tp.jpg)
 
-### D'où ça vient
-En TP (décembre 2024), des petits robots autonomes faisaient la course. La piste était bordée de barrières **rouges** sur le bord et **noires** au milieu. La règle :
-- au contact d'une barrière, le robot recule ;
-- puis il repart du bon côté, selon la couleur touchée.
+*Frame taken from my video of the race, cropped to the track. My robot is the orange one, at the top, on the return straight.*
 
-Une caméra au plafond permettait de suivre la course sur l'ordinateur. J'avais le robot orange, et j'ai gagné.
+**The original program is lost.** This repository is a **simulation rebuilt from scratch in 2026**. It is not the 2024 program. The robot, sensor and camera values are **assumptions** (orders of magnitude).
 
-![La vraie course : barrières rouges et noires, mon robot orange en haut](img/course-tp.jpg)
+## The model
+- **Two-wheel differential drive robot** (unicycle model): 5 cm wheel radius, 10 cm track, 0.25 m/s.
+- **Sensors:**
+  - a bumper, which detects contact and its side;
+  - 5 infrared rangefinders, at 0°, ±45° and ±90°, 40 cm range, 8 mm noise;
+  - a colour sensor at the front;
+  - wheel encoders.
+- **Odometry:** the encoders count wheel rotation, even when the robot slips against a wall. The two wheels do not have quite the same diameter (+0.4 % / −0.3 %). The position estimate therefore drifts.
+- **Ceiling camera:** position and heading at 5 Hz, quantised to 2 cm per pixel and noisy. An **extended Kalman filter** fuses them with odometry.
+- **Contacts:** the robot is pushed back out of walls and other robots, and the bumper triggers.
 
-*Image tirée de ma vidéo de la course, recadrée sur la piste. Mon robot est l'orange, en haut, sur la ligne droite du retour.*
-
-**Le programme d'origine est perdu.** Ce dépôt est une **simulation refaite de zéro en 2026**. Ce n'est pas le programme de 2024. Les valeurs du robot, des capteurs et de la caméra sont des **hypothèses** (ordres de grandeur).
-
-### Le modèle
-- **Robot à deux roues motrices** (modèle unicycle) : rayon de 5 cm, voie de 10 cm, 0,25 m/s.
-- **Capteurs :**
-  - un pare-chocs, qui détecte le contact et son côté ;
-  - 5 télémètres infrarouges, à 0°, ±45° et ±90°, portée 40 cm, bruit de 8 mm ;
-  - un capteur de couleur à l'avant ;
-  - des codeurs sur les roues.
-- **Odométrie :** les codeurs comptent la rotation des roues, même quand le robot patine contre un mur. Les deux roues n'ont pas tout à fait le même diamètre (+0,4 % / −0,3 %). L'estimation de la position dérive donc.
-- **Caméra au plafond :** position et cap à 5 Hz, quantifiés à 2 cm par pixel et bruités. Un **filtre de Kalman étendu** les fusionne avec l'odométrie.
-- **Contacts :** le robot est repoussé hors des murs et des autres robots, et le pare-chocs se déclenche.
-
-### Les stratégies
-| Stratégie | Principe | Localisation nécessaire |
+## The strategies
+| Strategy | Principle | Localisation needed |
 |---|---|---|
-| Couleurs (règle du TP) | Au contact, recule, puis s'écarte par la droite du noir et par la gauche du rouge : il garde le noir à sa gauche | aucune |
-| Rebond aléatoire | Recule, puis tourne d'un angle au hasard | aucune |
-| Suivi de mur | Régulateur PD sur la distance au mur de droite | aucune |
-| Bug2 | Va vers l'arrivée, contourne ce qui le bloque, reprend sa ligne | oui |
-| Champ de potentiel | Attiré par des points de passage, repoussé par les télémètres | oui |
+| Colours (the lab rule) | On contact, back up, then veer right away from black and left away from red: it keeps black on its left | none |
+| Random bounce | Back up, then turn by a random angle | none |
+| Wall following | PD controller on the distance to the right-hand wall | none |
+| Bug2 | Head for the finish, go around whatever blocks it, then resume its line | yes |
+| Potential field | Attracted by waypoints, repelled by the rangefinders | yes |
 
-### Résultats (30 courses, piste en U)
-- **Les couleurs, le suivi de mur et Bug2** arrivent à chaque fois.
-- **Le rebond aléatoire** n'arrive qu'environ 3 fois sur 10.
-- **Le champ de potentiel** est le plus rapide (environ 30 s), mais seulement s'il est bien localisé :
-  - avec l'odométrie seule, l'erreur atteint environ 40 cm et il n'arrive jamais ;
-  - avec la caméra et le filtre de Kalman, l'erreur reste sous le centimètre et il arrive à chaque fois.
+## Results (30 races, U-shaped track)
+- **Colours, wall following and Bug2** finish every time.
+- **Random bounce** finishes only about 3 times out of 10.
+- **Potential field** is the fastest (about 30 s), but only if it is well localised:
+  - with odometry alone, the error reaches about 40 cm and it never finishes;
+  - with the camera and the Kalman filter, the error stays below one centimetre and it finishes every time.
 
-### Fichiers
-| Fichier | Rôle |
+## Files
+| File | Purpose |
 |---|---|
-| `robots.js` | Moteur : pistes, géométrie, capteurs, odométrie, filtre de Kalman, stratégies, courses et statistiques (testable avec Node) |
-| `index.html` | Interface bilingue FR / EN : piste vue de dessus, caméra pixelisée, classement, erreur de localisation, statistiques |
+| `robots.js` | Engine: tracks, geometry, sensors, odometry, Kalman filter, strategies, races and statistics (testable with Node) |
+| `index.html` | French / English interface: top view of the track, pixelated camera, ranking, localisation error, statistics |
 | `tests/test.js` | 220 tests |
 
 ```bash
 node tests/test.js
 ```
-- Télémètres : distances exactes ; capteur de couleur.
-- Filtre de Kalman : la prédiction égale l'odométrie, la mesure réduit l'incertitude, la covariance reste symétrique.
-- Avec des codeurs parfaits et sans choc, l'odométrie suit le robot au millimètre près.
-- Aucun robot ne traverse un mur ni un autre robot.
-- L'arrivée exige le demi-tour.
-- Résultats de chaque stratégie sur 20 courses par piste, et dérive de l'odométrie mise en évidence.
+- Rangefinders: exact distances; colour sensor.
+- Kalman filter: the prediction equals odometry, the measurement reduces uncertainty, the covariance stays symmetric.
+- With perfect encoders and no collision, odometry follows the robot to the millimetre.
+- No robot goes through a wall or another robot.
+- Finishing requires the U-turn.
+- Results of each strategy over 20 races per track, and odometry drift demonstrated.
 
-### Limites
-- Modèle cinématique : pas d'inertie, pas de dynamique des moteurs.
-- Contacts simplifiés.
-- Une seule caméra, sans latence.
-- Les pistes et les valeurs sont des hypothèses.
-
----
-
-## English
-
-### Background
-In a lab (December 2024), small autonomous robots raced on a track with **red** edge barriers and **black** middle barriers. On contact, a robot backed off and set off again on the right side depending on the colour. A ceiling camera showed the race on the computer. I had the orange robot and won.
-
-**The original program is lost.** This repository is a **simulation rebuilt from scratch in 2026**, not the 2024 program. Values are **assumed**.
-
-### What it models
-- A differential-drive robot with bumper, 5 IR range sensors, a colour sensor and wheel encoders.
-- Odometry that drifts (wheel mismatch, slipping).
-- A pixelated 5 Hz ceiling camera, fused with odometry by an extended Kalman filter.
-
-### Strategies
-Five strategies compete on three tracks: the lab colour rule, random bounce, PD wall following, Bug2 and a potential field.
-
-On the U track, over 30 races:
-- the colour rule, wall following and Bug2 always finish;
-- random bounce finishes about 3 times in 10;
-- the potential field is fastest, but needs the camera: with odometry alone it never finishes.
-
-### Tests
-`node tests/test.js`: 220 tests.
+## Limitations
+- Kinematic model: no inertia, no motor dynamics.
+- Simplified contacts.
+- A single camera, with no latency.
+- The tracks and the values are assumptions.
 
 ---
 
